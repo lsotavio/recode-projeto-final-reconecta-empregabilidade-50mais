@@ -1,0 +1,50 @@
+﻿services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    environment:
+      MYSQL_DATABASE: reconecta
+      MYSQL_ROOT_PASSWORD: root
+    ports: ["3307:3306"]
+    volumes: 
+      - mysql_data:/var/lib/mysql
+      - ./db:/docker-entrypoint-initdb.d
+    networks:
+      - recode-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: backend
+    ports: ["8080:8080"]
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/reconecta?useSSL=false&serverTimezone=America/Sao_Paulo&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      JWT_SECRET: ${JWT_SECRET}
+      DDL_AUTO: update
+    networks:
+      - recode-net
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports: ["5173:80"]
+    networks:
+      - recode-net
+    depends_on: [backend]
+
+networks:
+  recode-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+
